@@ -1,0 +1,17 @@
+# Gizli bilgiler: ASLA commit'lenmez
+*.pem
+*.key
+.env
+config/*.xml
+!config/*.example.xml
+
+# Büyük binary'ler: indirilebilir şeyler repoya konmaz
+*.tar.gz
+*.zip
+*.jar
+*.nar
+
+# Loglar ve editör dosyaları
+*.log
+.idea/
+.vscode/

@@ -10,7 +10,7 @@ MySQL  ───┘
 
 ## Durum
 - [x] Proje iskeleti
-- [ ] Veri hazırlığı
+- [X] Veri hazırlığı
 - [ ] EC2 + MongoDB / MySQL
 - [ ] Hive kurulumu
 - [ ] NiFi akışları

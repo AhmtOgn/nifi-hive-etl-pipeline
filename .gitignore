@@ -15,4 +15,4 @@ config/*.xml
 *.log
 .idea/
 .vscode
-/tests/fixtures/
+tests/fixtures/

@@ -1,7 +1,14 @@
 # Gizli bilgiler: ASLA commit'lenmez
 *.pem
 *.key
+*.ppk
+*.p12
+*.jks
+id_rsa*
+id_ed25519*
 .env
+.env.*
+!.env.example
 config/*.xml
 !config/*.example.xml
 

@@ -92,3 +92,22 @@ Format of each entry: **Symptom → Root cause → Fix → Class / Diagnostic**.
    pipe, `auto.convert.join=false`), so nobody "simplifies" them back into bugs.
 7. **Measure, don't guess.** `jps`, `ss -tln`, `which -a`, `curl checkip`,
    exit codes, server logs.
+## 7. NiFi and networks (added on day 3)
+
+| # | Symptom | Root cause | Fix | Class / Diagnostic |
+|---|---|---|---|---|
+| 7.1 | GetMongo: `MongoSocketReadTimeoutException: Read timed out` | Campus Wi-Fi let the TCP handshake through but cut traffic on port 27017 | Phone hotspot (direct) or SSH tunnel | **"Port open" ≠ "service answers".** `nc -z` tests only TCP; test the application: `curl http://<host>:27017` (MongoDB answers with a text message). Compare from different networks |
+| 7.2 | `connect timed out` vs `Read timed out` | First: nothing answered (firewall drop). Second: connection made, no reply | Read the exact exception | Two kinds of timeouts point to different layers |
+| 7.3 | `ssh -L 27017:...`: `Address already in use`, but `ss` showed nothing | A Windows MongoDB service held 127.0.0.1:27017; WSL mirrored networking shares localhost | Tunnel on local port 27018 | **"localhost" may not be where you think.** Check both sides: `ss -tlnp` (Linux), `netstat -ano` (Windows) |
+| 7.4 | `ssh -f` stayed in the background although forwarding failed | Default behaviour | `-o ExitOnForwardFailure=yes` | **Fail loudly, not silently** |
+| 7.5 | `mysql.host` parameter set to `<MY_PUBLIC_IP>/32` | Own IP (security-group source, CIDR) confused with the server IP | Server public IP, no CIDR | **Source vs destination address.** Ask "whose address is this?" |
+| 7.6 | 195 files / 34,320 rows instead of 176 | GetMongo was started (`Start`) instead of `Run Once`; schedule was `0 sec` | Delete files; `Run Once`; Run Schedule = `1 day` | **Non-idempotent re-runs.** Count files and rows after every run. **Fail-safe design**: limit the damage of a wrong click |
+| 7.7 | 348 FlowFiles in the failure funnel | Second-precision file names collided (several runs per second), conflict strategy = fail | `filename = ..._${uuid}.json` | **Timestamp-based IDs collide under load** (why UUID / ObjectId add random bits). The funnel made the failures visible instead of silently dropping them |
+| 7.8 | `wc -l` gave 175 per file for 176 records | NiFi's JSON writer adds no trailing newline after the last record | Count records, not newlines: `grep -o '"empno"' \| wc -l` | Same class as missing final newline (4.4) |
+| 7.9 | `cat: Unable to write to output stream` ×N | `head` closed the pipe (SIGPIPE) while `hdfs dfs -cat` kept writing | Harmless; use `hdfs dfs -head <file>` | Broken pipe from the reader side |
+| 7.10 | (Prevented) `sal` written as `"800.00"` (string) | `ExecuteSQLRecord` writes DECIMAL as text unless *Use Avro Logical Types* = true | Set it to true | Types must survive every hop |
+| 7.11 | (Prevented) dept rows in the emp table | Copied UpdateAttribute kept `hive.table = emp` | Change every field after copying | **Copy-paste errors**; verify output location (`hdfs dfs -ls -R`) |
+
+**End-to-end check:** the three queries on the real pipeline returned exactly the
+same numbers as on the hand-made fixtures → every layer (import, NiFi conversion,
+types, HDFS paths) carried the data without changing it (regression test).
